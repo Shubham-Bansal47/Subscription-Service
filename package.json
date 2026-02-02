@@ -1,0 +1,58 @@
+{
+  "name": "subscription-management-service",
+  "version": "1.0.0",
+  "description": "Subscription Management Service - RESTful microservice for managing recurring subscriptions",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon index.js",
+    "start": "node index.js",
+    "lint": "eslint .",
+    "lint:fix": "npm run lint -- --fix",
+    "prettier": "npx prettier --write .",
+    "format": "npm run prettier && npm run lint:fix",
+    "db:sync": "node scripts/sync-subscription-db.js",
+    "db:seed": "node scripts/seed-subscription-service.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bluebird": "^3.7.2",
+    "body-parser": "^1.20.3",
+    "celebrate": "^15.0.3",
+    "cors": "^2.8.5",
+    "dotenv-safe": "^8.2.0",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.1.5",
+    "express-winston": "^4.2.0",
+    "http-status": "^1.7.4",
+    "moment": "^2.30.1",
+    "moment-timezone": "^0.5.45",
+    "node-cron": "^3.0.3",
+    "pg": "^8.11.5",
+    "pg-hstore": "^2.3.3",
+    "redis": "^4.7.1",
+    "sequelize": "^6.37.3",
+    "winston": "^3.13.0",
+    "winston-daily-rotate-file": "^4.7.1"
+  },
+  "devDependencies": {
+    "eslint": "^9.12.0",
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.4",
+    "prettier": "^2.8.8",
+    "supertest": "^6.3.3"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/"
+    ],
+    "testMatch": [
+      "**/__tests__/**/*.test.js"
+    ]
+  }
+}
