@@ -601,7 +601,6 @@ Test files are located in:
 
 ### ✅ Rate Limiting
 - **General API Limiter**: 100 requests per 2 minutes per IP (for POST/PATCH/DELETE)
-- **Subscription Limiter**: 20 subscription operations per hour per IP (for create/modify/pause/resume/cancel)
 - Returns HTTP 429 (Too Many Requests) when limit exceeded
 - Includes rate limit headers in responses
 
