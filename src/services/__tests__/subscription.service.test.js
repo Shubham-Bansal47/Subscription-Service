@@ -1,142 +1,131 @@
-const subscriptionService = require('../subscription.service');
 const APIError = require('../../utils/APIError');
-const httpStatus = require('http-status');
+const { mockCreateMockModels } = require('../../__tests__/fixtures/models.fixture');
+const {
+  createTestCustomer,
+  createTestProduct,
+  createTestSubscription,
+} = require('../../__tests__/fixtures/test-data.fixture');
 
 // Mock global.sequelize
-jest.mock('../../models', () => {
-  const mockSubscription = {
-    id: 'sub-123',
-    customer_id: 'cust-123',
-    product_id: 'prod-123',
-    status: 'active',
-    frequency: 'monthly',
-    next_billing_date: '2024-03-20',
-    last_billing_date: null,
-    save: jest.fn(),
-  };
+jest.mock('../../models', () => mockCreateMockModels());
 
-  const mockCustomer = {
-    id: 'cust-123',
-    name: 'Test Customer',
-    email: 'test@example.com',
-    findByPk: jest.fn(),
-  };
+// Set up global.sequelize BEFORE requiring the service
+global.sequelize = require('../../models');
 
-  const mockProduct = {
-    id: 'prod-123',
-    name: 'Test Product',
-    price: 1499.0,
-    inventory: 100,
-    frequency_options: ['monthly', 'quarterly'],
-    is_active: true,
-    findByPk: jest.fn(),
-    save: jest.fn(),
-  };
-
-  const mockSubscriptionLog = {
-    create: jest.fn(),
-  };
-
-  return {
-    SubscriptionCustomer: mockCustomer,
-    SubscriptionProduct: mockProduct,
-    Subscription: {
-      create: jest.fn(),
-      findByPk: jest.fn(),
-      findAndCountAll: jest.fn(),
-      findAll: jest.fn(),
-    },
-    SubscriptionLog: mockSubscriptionLog,
-  };
-});
+const subscriptionService = require('../subscription.service');
 
 describe('Subscription Service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Mock is already set up, just ensure global.sequelize is available
-    if (!global.sequelize) {
-      global.sequelize = require('../../models');
-    }
   });
 
   describe('createSubscription', () => {
     it('should create a subscription with valid data', async () => {
+      // Arrange
       const { SubscriptionCustomer, SubscriptionProduct, Subscription } = global.sequelize;
-
-      SubscriptionCustomer.findByPk.mockResolvedValue({ id: 'cust-123' });
-      SubscriptionProduct.findByPk.mockResolvedValue({
-        id: 'prod-123',
+      const customerId = 'cust-123';
+      const productId = 'prod-123';
+      const frequency = 'monthly';
+      const mockCustomer = createTestCustomer({ id: customerId });
+      const mockProduct = createTestProduct({
+        id: productId,
         is_active: true,
         frequency_options: ['monthly', 'quarterly'],
         inventory: 100,
       });
-      Subscription.create.mockResolvedValue({
+      const mockSubscription = createTestSubscription({
         id: 'sub-123',
-        customer_id: 'cust-123',
-        product_id: 'prod-123',
+        customer_id: customerId,
+        product_id: productId,
         status: 'active',
-        frequency: 'monthly',
+        frequency,
       });
 
+      SubscriptionCustomer.findByPk.mockResolvedValue(mockCustomer);
+      SubscriptionProduct.findByPk.mockResolvedValue(mockProduct);
+      Subscription.create.mockResolvedValue(mockSubscription);
+
+      // Act
       const result = await subscriptionService.createSubscription({
-        customerId: 'cust-123',
-        productId: 'prod-123',
-        frequency: 'monthly',
+        customerId,
+        productId,
+        frequency,
       });
 
+      // Assert
       expect(result).toBeDefined();
       expect(Subscription.create).toHaveBeenCalled();
     });
 
     it('should throw error if customer not found', async () => {
+      // Arrange
       const { SubscriptionCustomer } = global.sequelize;
+      const customerId = 'invalid';
+      const productId = 'prod-123';
+      const frequency = 'monthly';
+
       SubscriptionCustomer.findByPk.mockResolvedValue(null);
 
+      // Act & Assert
       await expect(
         subscriptionService.createSubscription({
-          customerId: 'invalid',
-          productId: 'prod-123',
-          frequency: 'monthly',
+          customerId,
+          productId,
+          frequency,
         })
       ).rejects.toThrow(APIError);
     });
 
     it('should throw error if product frequency not allowed', async () => {
+      // Arrange
       const { SubscriptionCustomer, SubscriptionProduct } = global.sequelize;
-
-      SubscriptionCustomer.findByPk.mockResolvedValue({ id: 'cust-123' });
-      SubscriptionProduct.findByPk.mockResolvedValue({
-        id: 'prod-123',
+      const customerId = 'cust-123';
+      const productId = 'prod-123';
+      const frequency = 'quarterly';
+      const mockCustomer = createTestCustomer({ id: customerId });
+      const mockProduct = createTestProduct({
+        id: productId,
         is_active: true,
-        frequency_options: ['monthly'], // Only monthly allowed
+        frequency_options: ['monthly'],
         inventory: 100,
       });
 
+      SubscriptionCustomer.findByPk.mockResolvedValue(mockCustomer);
+      SubscriptionProduct.findByPk.mockResolvedValue(mockProduct);
+
+      // Act & Assert
       await expect(
         subscriptionService.createSubscription({
-          customerId: 'cust-123',
-          productId: 'prod-123',
-          frequency: 'quarterly', // Not allowed
+          customerId,
+          productId,
+          frequency,
         })
       ).rejects.toThrow(APIError);
     });
 
     it('should throw error if product out of stock', async () => {
+      // Arrange
       const { SubscriptionCustomer, SubscriptionProduct } = global.sequelize;
-
-      SubscriptionCustomer.findByPk.mockResolvedValue({ id: 'cust-123' });
-      SubscriptionProduct.findByPk.mockResolvedValue({
-        id: 'prod-123',
+      const customerId = 'cust-123';
+      const productId = 'prod-123';
+      const frequency = 'monthly';
+      const mockCustomer = createTestCustomer({ id: customerId });
+      const mockProduct = createTestProduct({
+        id: productId,
         is_active: true,
         frequency_options: ['monthly', 'quarterly'],
-        inventory: 0, // Out of stock
+        inventory: 0,
       });
 
+      SubscriptionCustomer.findByPk.mockResolvedValue(mockCustomer);
+      SubscriptionProduct.findByPk.mockResolvedValue(mockProduct);
+
+      // Act & Assert
       await expect(
         subscriptionService.createSubscription({
-          customerId: 'cust-123',
-          productId: 'prod-123',
-          frequency: 'monthly',
+          customerId,
+          productId,
+          frequency,
         })
       ).rejects.toThrow(APIError);
     });
@@ -144,38 +133,46 @@ describe('Subscription Service', () => {
 
   describe('pauseSubscription', () => {
     it('should pause an active subscription', async () => {
+      // Arrange
       const { Subscription } = global.sequelize;
-      const mockSubscription = {
-        id: 'sub-123',
+      const subscriptionId = 'sub-123';
+      const reason = 'Test pause';
+      const mockSubscription = createTestSubscription({
+        id: subscriptionId,
         status: 'active',
         next_billing_date: '2024-03-20',
         save: jest.fn().mockResolvedValue(true),
-      };
+      });
 
       Subscription.findByPk.mockResolvedValue(mockSubscription);
 
+      // Act
       const result = await subscriptionService.pauseSubscription({
-        subscriptionId: 'sub-123',
-        reason: 'Test pause',
+        subscriptionId,
+        reason,
       });
 
+      // Assert
       expect(mockSubscription.status).toBe('paused');
       expect(mockSubscription.save).toHaveBeenCalled();
     });
 
     it('should throw error if subscription is not active', async () => {
+      // Arrange
       const { Subscription } = global.sequelize;
-      const mockSubscription = {
-        id: 'sub-123',
-        status: 'paused', // Already paused
+      const subscriptionId = 'sub-123';
+      const mockSubscription = createTestSubscription({
+        id: subscriptionId,
+        status: 'paused',
         next_billing_date: '2024-03-20',
-      };
+      });
 
       Subscription.findByPk.mockResolvedValue(mockSubscription);
 
+      // Act & Assert
       await expect(
         subscriptionService.pauseSubscription({
-          subscriptionId: 'sub-123',
+          subscriptionId,
         })
       ).rejects.toThrow(APIError);
     });
@@ -183,37 +180,44 @@ describe('Subscription Service', () => {
 
   describe('resumeSubscription', () => {
     it('should resume a paused subscription', async () => {
+      // Arrange
       const { Subscription } = global.sequelize;
-      const mockSubscription = {
-        id: 'sub-123',
+      const subscriptionId = 'sub-123';
+      const mockSubscription = createTestSubscription({
+        id: subscriptionId,
         status: 'paused',
         frequency: 'monthly',
         next_billing_date: '2024-03-20',
         save: jest.fn().mockResolvedValue(true),
-      };
+      });
 
       Subscription.findByPk.mockResolvedValue(mockSubscription);
 
+      // Act
       const result = await subscriptionService.resumeSubscription({
-        subscriptionId: 'sub-123',
+        subscriptionId,
       });
 
+      // Assert
       expect(mockSubscription.status).toBe('active');
       expect(mockSubscription.save).toHaveBeenCalled();
     });
 
     it('should throw error if subscription is not paused', async () => {
+      // Arrange
       const { Subscription } = global.sequelize;
-      const mockSubscription = {
-        id: 'sub-123',
-        status: 'active', // Already active
-      };
+      const subscriptionId = 'sub-123';
+      const mockSubscription = createTestSubscription({
+        id: subscriptionId,
+        status: 'active',
+      });
 
       Subscription.findByPk.mockResolvedValue(mockSubscription);
 
+      // Act & Assert
       await expect(
         subscriptionService.resumeSubscription({
-          subscriptionId: 'sub-123',
+          subscriptionId,
         })
       ).rejects.toThrow(APIError);
     });

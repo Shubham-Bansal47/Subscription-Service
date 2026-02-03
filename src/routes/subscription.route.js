@@ -4,13 +4,11 @@ const subscriptionController = require('../controllers/subscription.controller')
 const orderController = require('../controllers/order.controller');
 const validation = require('../validators/subscription.validation');
 const { cacheMiddleware } = require('../middlewares/cache');
-const { subscriptionLimiter } = require('../middlewares/rateLimit');
 
 // Subscription Management Routes
 router
   .route('/')
   .post(
-    subscriptionLimiter,
     validate(validation.createSubscription),
     subscriptionController.createSubscription
   );
@@ -31,7 +29,6 @@ router
     subscriptionController.getSubscriptionById
   )
   .patch(
-    subscriptionLimiter,
     validate(validation.modifySubscription),
     subscriptionController.modifySubscription
   );
@@ -47,7 +44,6 @@ router
 router
   .route('/:id/pause')
   .patch(
-    subscriptionLimiter,
     validate(validation.pauseResumeCancel),
     subscriptionController.pauseSubscription
   );
@@ -55,7 +51,6 @@ router
 router
   .route('/:id/resume')
   .patch(
-    subscriptionLimiter,
     validate(validation.pauseResumeCancel),
     subscriptionController.resumeSubscription
   );
@@ -63,7 +58,6 @@ router
 router
   .route('/:id/cancel')
   .patch(
-    subscriptionLimiter,
     validate(validation.pauseResumeCancel),
     subscriptionController.cancelSubscription
   );

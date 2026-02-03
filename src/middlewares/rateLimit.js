@@ -26,32 +26,6 @@ const apiLimiter = rateLimit({
   },
 });
 
-/**
- * Strict rate limiter for subscription creation/modification
- */
-const subscriptionLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 20, // Limit each IP to 20 subscription operations per hour
-  message: {
-    success: false,
-    error: {
-      message: 'Too many subscription operations, please try again later.',
-    },
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (req, res) => {
-    logger.warn(`Subscription rate limit exceeded for IP: ${req.ip}`);
-    res.status(429).json({
-      success: false,
-      error: {
-        message: 'Too many subscription operations, please try again later.',
-      },
-    });
-  },
-});
-
 module.exports = {
   apiLimiter,
-  subscriptionLimiter,
 };
