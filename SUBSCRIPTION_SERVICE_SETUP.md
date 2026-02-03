@@ -2,8 +2,10 @@
 
 ## Prerequisites Check
 
-1. Ensure Docker is running
-2. Ensure Node.js is installed (14+)
+1. Ensure Node.js is installed (14+)
+2. Choose a database option:
+   - Docker (recommended)
+   - Local PostgreSQL + Redis (Docker not required)
 3. Copy `.env.example` to `.env`:
    ```bash
    cp .env.example .env
@@ -11,26 +13,52 @@
 
 ## Step-by-Step Setup
 
-### 1. Start PostgreSQL and Redis Databases
+### Option A: Docker (recommended)
 
-```bash
-docker-compose up -d
-```
+1. Start PostgreSQL and Redis:
+   ```bash
+   docker-compose up -d
+   ```
 
-Wait a few seconds for the databases to be ready. You can check with:
-```bash
-docker ps
-```
+2. Wait a few seconds for the databases to be ready. You can check with:
+   ```bash
+   docker ps
+   ```
 
-You should see both `subscription_service_db` (PostgreSQL) and `subscription_service_redis` (Redis) containers running.
+   You should see both `subscription_service_db` (PostgreSQL) and `subscription_service_redis` (Redis) containers running.
 
-### 2. Install Dependencies
+3. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-```bash
-npm install
-```
+4. Configure Environment Variables
 
-### 3. Configure Environment Variables
+### Option B: No Docker (local services)
+
+1. Install PostgreSQL and Redis (examples):
+   ```bash
+   # macOS (Homebrew)
+   brew install postgresql@15 redis
+   brew services start postgresql@15
+   brew services start redis
+   ```
+
+   ```bash
+   # Ubuntu/Debian
+   sudo apt-get update
+   sudo apt-get install -y postgresql redis-server
+   sudo systemctl enable --now postgresql redis-server
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Configure Environment Variables
+
+### Configure Environment Variables (both options)
 
 Edit `.env` file with your configuration (or use defaults from `.env.example`):
 
@@ -87,6 +115,152 @@ curl http://localhost:3010/api/status
 ```
 
 Expected response: `OK`
+
+## Full Command List (Docker and Non-Docker)
+
+### Docker Commands
+
+```bash
+# Start services
+docker-compose up -d
+
+# Stop services
+docker-compose down
+
+# Check running containers
+docker ps
+
+# View logs
+docker logs subscription_service_db
+docker logs subscription_service_redis
+```
+
+### Non-Docker Commands (local services)
+
+```bash
+# macOS (Homebrew)
+brew install postgresql@15 redis
+brew services start postgresql@15
+brew services start redis
+```
+
+```bash
+# Ubuntu/Debian
+sudo apt-get update
+sudo apt-get install -y postgresql redis-server
+sudo systemctl enable --now postgresql redis-server
+```
+
+### Project Scripts (npm)
+
+```bash
+# Install dependencies
+npm install
+
+# Sync database schema
+npm run db:sync
+
+# Force sync (drops and recreates tables)
+FORCE_SYNC=true npm run db:sync
+
+# Seed data
+npm run db:seed
+
+# Start dev server
+npm run dev
+
+# Start production server
+npm start
+
+# Run tests
+npm test
+npm run test:watch
+npm run test:coverage
+```
+
+## Curl Commands (All Endpoints, In Order)
+
+Set a base URL and reuse it:
+
+```bash
+BASE_URL=http://localhost:3010
+```
+
+1. Status check:
+```bash
+curl -X GET "$BASE_URL/api/status"
+```
+
+2. Create subscription (replace IDs with valid UUIDs):
+```bash
+curl -X POST "$BASE_URL/api/subscriptions" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerId": "<customer-id>",
+    "productId": "<product-id>",
+    "frequency": "monthly"
+  }'
+```
+
+3. Get subscription by ID:
+```bash
+curl -X GET "$BASE_URL/api/subscriptions/<subscription-id>"
+```
+
+4. Get subscriptions by customer:
+```bash
+curl -X GET "$BASE_URL/api/subscriptions/customer/<customer-id>?status=active&page=1&limit=10"
+```
+
+5. Modify subscription (productId and/or frequency):
+```bash
+curl -X PATCH "$BASE_URL/api/subscriptions/<subscription-id>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "frequency": "quarterly"
+  }'
+```
+
+6. Pause subscription:
+```bash
+curl -X PATCH "$BASE_URL/api/subscriptions/<subscription-id>/pause" \
+  -H "Content-Type: application/json" \
+  -d '{"reason": "Temporary pause"}'
+```
+
+7. Resume subscription:
+```bash
+curl -X PATCH "$BASE_URL/api/subscriptions/<subscription-id>/resume" \
+  -H "Content-Type: application/json" \
+  -d '{"reason": "Resuming service"}'
+```
+
+8. Generate order:
+```bash
+curl -X POST "$BASE_URL/api/subscriptions/<subscription-id>/generate-order"
+```
+
+9. Get orders by subscription:
+```bash
+curl -X GET "$BASE_URL/api/orders/subscription/<subscription-id>"
+```
+
+10. Get due subscriptions:
+```bash
+curl -X GET "$BASE_URL/api/subscriptions/due?page=1&limit=10"
+```
+
+11. Get subscription logs:
+```bash
+curl -X GET "$BASE_URL/api/subscriptions/<subscription-id>/logs"
+```
+
+12. Cancel subscription:
+```bash
+curl -X PATCH "$BASE_URL/api/subscriptions/<subscription-id>/cancel" \
+  -H "Content-Type: application/json" \
+  -d '{"reason": "Canceling service"}'
+```
 
 ## Running Tests
 
