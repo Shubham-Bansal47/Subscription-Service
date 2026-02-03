@@ -2,11 +2,12 @@ Promise = require('bluebird'); // eslint-disable-line no-global-assign
 const { port, env } = require('./src/config/vars');
 const sequelize = require('./src/config/sequelize');
 const { initRedis } = require('./src/config/redis');
-const { initCronJobs } = require('./src/services/cron.service');
 const { logger } = require('./src/config/logger');
 
-// Init sequelize
+// Init sequelize - MUST be called before requiring services that use models
 sequelize.init();
+
+const { initCronJobs } = require('./src/services/cron.service');
 
 // Init Redis
 initRedis().then((client) => {

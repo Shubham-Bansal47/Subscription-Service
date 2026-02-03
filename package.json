@@ -28,7 +28,6 @@
     "express-rate-limit": "^7.1.5",
     "express-winston": "^4.2.0",
     "http-status": "^1.7.4",
-    "moment": "^2.30.1",
     "moment-timezone": "^0.5.45",
     "node-cron": "^3.0.3",
     "pg": "^8.11.5",
